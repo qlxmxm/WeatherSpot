@@ -28,3 +28,7 @@ work/logs/
 work/temp/
 .vscode/
 .claude/
+
+# 테스트가 만드는 임시 DB
+*.db
+*.sqlite

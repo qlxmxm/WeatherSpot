@@ -68,7 +68,7 @@ People like different weather, so besides the sunset rules there is a shared pro
 Before a public or commercial release, decide on a larger maintained place dataset, production authentication and secret handling, hosting and domain, privacy/retention policy, and an OSM tile provider appropriate for expected traffic. This prototype does not include password recovery, email verification, or multi-region place coverage.
 
 
-All 14 curated Seoul places now share the same photo presentation, with source file, creator, and license links shown on the card and detail view. Photographs come from Wikimedia Commons or Korea Tourism Organization material under the listed open licenses; a place illustration remains as an automatic fallback if a remote image cannot load.
+26 places have a photo, shown on the card and detail view with the source file, creator, and license link (the remaining places use an illustration). Photographs are hot-linked from Wikimedia Commons (including material from the Korea Tourism Organization under KOGL Type 1) under the listed open licenses; they are not stored in this repository. A place illustration remains as an automatic fallback if a remote image cannot load. See [NOTICE.md](NOTICE.md) for all third-party data and credits.
 
 
 ## Enable IBM watsonx.ai generation
