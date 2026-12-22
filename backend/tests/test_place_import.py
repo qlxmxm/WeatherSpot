@@ -7,7 +7,7 @@ import pytest
 
 from app.database import Base, SessionLocal, engine
 from app.models import Place
-from app.place_import import DEFAULT_CSV, import_rows
+from app.place_import import DEFAULT_CSV, SEOUL_PLACES, import_rows, import_seoul_places
 
 
 def row(**kw):
@@ -65,3 +65,29 @@ def test_bundled_csv_is_valid_and_unverified():
     assert len({r["id"] for r in rows}) == 30
     # 현장 확인 전이므로 모두 미확인이어야 한다.
     assert all(r["verified"] == "N" and r["parking"] == "미확인" for r in rows)
+
+
+def test_seoul_places_file_is_valid_and_imports_without_overwriting(session):
+    import json
+    items = json.loads(SEOUL_PLACES.read_text(encoding="utf-8"))
+    assert len(items) == 14 and len({i["id"] for i in items}) == 14
+    assert all(i["source"] == "openstreetmap" and i["latitude"] and i["longitude"] for i in items)
+    report = import_seoul_places()
+    assert len(report.imported) == 14 and not report.skipped
+    with SessionLocal() as s2:
+        namsan = s2.get(Place, "namsan")
+        assert namsan.source == "openstreetmap" and namsan.verified is False and namsan.parking == "미확인"
+        namsan.name = "손으로 고친 이름"
+        s2.commit()
+    again = import_seoul_places()
+    assert again.imported == []  # 이미 있는 곳은 건드리지 않는다
+    with SessionLocal() as s3:
+        assert s3.get(Place, "namsan").name == "손으로 고친 이름"
+
+
+def test_seoul_place_unverified_attributes_are_forced_unknown():
+    from app.place_import import ImportReport, parse_seoul_place
+    values = parse_seoul_place({"id": "x-park", "name": "X", "latitude": 37.5, "longitude": 127.0, "verified": False,
+                                "parking": "가능", "west_openness": 5}, ImportReport())
+    assert values["parking"] == "미확인" and values["west_openness"] == 0 and values["verified"] is False
+    assert parse_seoul_place({"id": "BAD ID", "name": "X", "latitude": 1, "longitude": 1}, ImportReport()) is None

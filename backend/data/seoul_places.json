@@ -1,0 +1,430 @@
+[
+ {
+  "id": "banpo",
+  "name": "반포한강공원",
+  "area": "반포2동",
+  "kind": "한강공원",
+  "distance_km": 6.6,
+  "tags": [
+   "노을",
+   "피크닉",
+   "야경"
+  ],
+  "themes": [
+   "sunset",
+   "night",
+   "walk"
+  ],
+  "description": "해 질 무렵 강바람을 맞으며 산책하거나 피크닉하기 좋아요.",
+  "emoji": "🌉",
+  "color": "peach",
+  "latitude": 37.508873,
+  "longitude": 126.9939435,
+  "osm_id": "way/418249072",
+  "source": "openstreetmap",
+  "west_openness": 0,
+  "parking": "미확인",
+  "toilet": "미확인",
+  "car_camping": "미확인",
+  "verified": false,
+  "verified_at": null,
+  "source_note": null
+ },
+ {
+  "id": "bukseoul-dreamforest",
+  "name": "북서울꿈의숲",
+  "area": "번3동",
+  "kind": "공원",
+  "distance_km": 8.2,
+  "tags": [
+   "공원",
+   "산책",
+   "전망"
+  ],
+  "themes": [
+   "walk",
+   "sunset",
+   "photo"
+  ],
+  "description": "산책로와 전망 공간을 둘러볼 수 있는 도심 공원입니다. 현장 운영 및 출입 안내를 확인해 주세요.",
+  "emoji": "🌲",
+  "color": "sage",
+  "latitude": 37.6189106,
+  "longitude": 127.0440766,
+  "osm_id": "node/357827535",
+  "source": "openstreetmap",
+  "west_openness": 0,
+  "parking": "미확인",
+  "toilet": "미확인",
+  "car_camping": "미확인",
+  "verified": false,
+  "verified_at": null,
+  "source_note": null
+ },
+ {
+  "id": "childrens-grand-park",
+  "name": "서울어린이대공원",
+  "area": "광진구",
+  "kind": "공원",
+  "distance_km": 9.2,
+  "tags": [
+   "공원",
+   "산책",
+   "가족"
+  ],
+  "themes": [
+   "walk",
+   "photo"
+  ],
+  "description": "산책과 야외 활동을 즐길 수 있는 공원입니다. 시설별 운영 시간과 이용 수칙을 확인해 주세요.",
+  "emoji": "🌼",
+  "color": "peach",
+  "latitude": 37.5488862,
+  "longitude": 127.0804753,
+  "osm_id": "way/202365904",
+  "source": "openstreetmap",
+  "west_openness": 0,
+  "parking": "미확인",
+  "toilet": "미확인",
+  "car_camping": "미확인",
+  "verified": false,
+  "verified_at": null,
+  "source_note": null
+ },
+ {
+  "id": "eungbong",
+  "name": "응봉산 팔각정",
+  "area": "성동구",
+  "kind": "전망대",
+  "distance_km": 5,
+  "tags": [
+   "노을",
+   "야경",
+   "전망"
+  ],
+  "themes": [
+   "sunset",
+   "night",
+   "photo"
+  ],
+  "description": "시야가 맑은 오늘, 한강 위로 번지는 저녁빛을 담기 좋아요.",
+  "emoji": "🌇",
+  "color": "peach",
+  "latitude": 37.5476323,
+  "longitude": 127.0298604,
+  "osm_id": "node/2668327734",
+  "source": "openstreetmap",
+  "west_openness": 0,
+  "parking": "미확인",
+  "toilet": "미확인",
+  "car_camping": "미확인",
+  "verified": false,
+  "verified_at": null,
+  "source_note": null
+ },
+ {
+  "id": "gyeongui-line-forest",
+  "name": "경의선숲길",
+  "area": "대흥동",
+  "kind": "도심 산책로",
+  "distance_km": 4.1,
+  "tags": [
+   "산책",
+   "도심",
+   "사진"
+  ],
+  "themes": [
+   "walk",
+   "photo"
+  ],
+  "description": "도심을 지나는 산책 공간입니다. 보행자 통행과 주변 주민을 배려해 이용해 주세요.",
+  "emoji": "🌿",
+  "color": "blue",
+  "latitude": 37.5522075,
+  "longitude": 126.9353166,
+  "osm_id": "relation/8616724",
+  "source": "openstreetmap",
+  "west_openness": 0,
+  "parking": "미확인",
+  "toilet": "미확인",
+  "car_camping": "미확인",
+  "verified": false,
+  "verified_at": null,
+  "source_note": null
+ },
+ {
+  "id": "haneul-park",
+  "name": "하늘공원",
+  "area": "상암동",
+  "kind": "공원",
+  "distance_km": 8.2,
+  "tags": [
+   "공원",
+   "일몰",
+   "사진"
+  ],
+  "themes": [
+   "walk",
+   "sunset",
+   "photo"
+  ],
+  "description": "서울 서쪽의 넓은 공원과 전망을 즐길 수 있는 장소입니다. 방문 전 운영 시간과 접근 안내를 확인해 주세요.",
+  "emoji": "🌾",
+  "color": "peach",
+  "latitude": 37.568064,
+  "longitude": 126.8849778,
+  "osm_id": "way/474196879",
+  "source": "openstreetmap",
+  "west_openness": 0,
+  "parking": "미확인",
+  "toilet": "미확인",
+  "car_camping": "미확인",
+  "verified": false,
+  "verified_at": null,
+  "source_note": null
+ },
+ {
+  "id": "naksan-park",
+  "name": "낙산공원",
+  "area": "이화동",
+  "kind": "전망 공원",
+  "distance_km": 3,
+  "tags": [
+   "전망",
+   "일몰",
+   "야경"
+  ],
+  "themes": [
+   "walk",
+   "sunset",
+   "night",
+   "photo"
+  ],
+  "description": "성곽길과 도심 전망을 둘러볼 수 있는 공원입니다. 야간에는 지정된 길을 이용하고 귀가 교통편을 확인해 주세요.",
+  "emoji": "🌃",
+  "color": "peach",
+  "latitude": 37.5805339,
+  "longitude": 127.0076085,
+  "osm_id": "way/229027411",
+  "source": "openstreetmap",
+  "west_openness": 0,
+  "parking": "미확인",
+  "toilet": "미확인",
+  "car_camping": "미확인",
+  "verified": false,
+  "verified_at": null,
+  "source_note": null
+ },
+ {
+  "id": "namsan",
+  "name": "남산 둘레길",
+  "area": "중구",
+  "kind": "숲길",
+  "distance_km": 2.1,
+  "tags": [
+   "숲길",
+   "산책",
+   "전망"
+  ],
+  "themes": [
+   "walk",
+   "photo"
+  ],
+  "description": "비 예보가 낮아 초록 숲길을 여유롭게 걷기 좋은 날이에요.",
+  "emoji": "🌲",
+  "color": "sage",
+  "latitude": 37.5504617,
+  "longitude": 126.9916008,
+  "osm_id": "way/244397333",
+  "source": "openstreetmap",
+  "west_openness": 0,
+  "parking": "미확인",
+  "toilet": "미확인",
+  "car_camping": "미확인",
+  "verified": false,
+  "verified_at": null,
+  "source_note": null
+ },
+ {
+  "id": "olympic-park",
+  "name": "올림픽공원",
+  "area": "송파구",
+  "kind": "공원",
+  "distance_km": 14.6,
+  "tags": [
+   "공원",
+   "산책",
+   "사진"
+  ],
+  "themes": [
+   "walk",
+   "photo"
+  ],
+  "description": "넓은 산책 공간과 야외 조형물을 둘러볼 수 있는 공원입니다. 운영 시간과 행사 일정을 확인해 주세요.",
+  "emoji": "🌳",
+  "color": "sage",
+  "latitude": 37.5161479,
+  "longitude": 127.1309298,
+  "osm_id": "node/6039313054",
+  "source": "openstreetmap",
+  "west_openness": 0,
+  "parking": "미확인",
+  "toilet": "미확인",
+  "car_camping": "미확인",
+  "verified": false,
+  "verified_at": null,
+  "source_note": null
+ },
+ {
+  "id": "seokchon",
+  "name": "석촌호수",
+  "area": "잠실6동",
+  "kind": "호수공원",
+  "distance_km": 12.8,
+  "tags": [
+   "산책",
+   "사진",
+   "호수"
+  ],
+  "themes": [
+   "walk",
+   "photo"
+  ],
+  "description": "구름이 적당해 호수에 비치는 도심 풍경을 담기 좋습니다.",
+  "emoji": "🦢",
+  "color": "blue",
+  "latitude": 37.5100884,
+  "longitude": 127.1040775,
+  "osm_id": "relation/9856886",
+  "source": "openstreetmap",
+  "west_openness": 0,
+  "parking": "미확인",
+  "toilet": "미확인",
+  "car_camping": "미확인",
+  "verified": false,
+  "verified_at": null,
+  "source_note": null
+ },
+ {
+  "id": "seoul-botanic-park",
+  "name": "서울식물원",
+  "area": "가양1동",
+  "kind": "식물원",
+  "distance_km": 12.6,
+  "tags": [
+   "정원",
+   "산책",
+   "사진"
+  ],
+  "themes": [
+   "walk",
+   "photo"
+  ],
+  "description": "정원과 식물 전시를 둘러볼 수 있는 장소입니다. 실내 시설은 운영 시간과 이용 안내를 확인해 주세요.",
+  "emoji": "🌿",
+  "color": "sage",
+  "latitude": 37.5710656,
+  "longitude": 126.8346641,
+  "osm_id": "way/465318366",
+  "source": "openstreetmap",
+  "west_openness": 0,
+  "parking": "미확인",
+  "toilet": "미확인",
+  "car_camping": "미확인",
+  "verified": false,
+  "verified_at": null,
+  "source_note": null
+ },
+ {
+  "id": "seoul-forest",
+  "name": "서울숲",
+  "area": "성수1가1동",
+  "kind": "공원",
+  "distance_km": 6.4,
+  "tags": [
+   "산책",
+   "피크닉",
+   "사진"
+  ],
+  "themes": [
+   "walk",
+   "photo"
+  ],
+  "description": "초록이 짙어진 산책길과 잔잔한 호숫가를 함께 만나요.",
+  "emoji": "🌿",
+  "color": "sage",
+  "latitude": 37.5435916,
+  "longitude": 127.0447397,
+  "osm_id": "node/6312484234",
+  "source": "openstreetmap",
+  "west_openness": 0,
+  "parking": "미확인",
+  "toilet": "미확인",
+  "car_camping": "미확인",
+  "verified": false,
+  "verified_at": null,
+  "source_note": null
+ },
+ {
+  "id": "seoul-ro",
+  "name": "서울로 7017",
+  "area": "회현동",
+  "kind": "산책로",
+  "distance_km": 1.2,
+  "tags": [
+   "산책",
+   "도시 풍경",
+   "야경"
+  ],
+  "themes": [
+   "walk",
+   "night",
+   "photo"
+  ],
+  "description": "바람이 약해 가볍게 걷기 좋고, 해가 진 뒤 도심 불빛도 멋져요.",
+  "emoji": "🌃",
+  "color": "blue",
+  "latitude": 37.5566858,
+  "longitude": 126.9713905,
+  "osm_id": "way/550625236",
+  "source": "openstreetmap",
+  "west_openness": 0,
+  "parking": "미확인",
+  "toilet": "미확인",
+  "car_camping": "미확인",
+  "verified": false,
+  "verified_at": null,
+  "source_note": null
+ },
+ {
+  "id": "yeouido-hanggang",
+  "name": "여의도한강공원",
+  "area": "영등포구",
+  "kind": "한강공원",
+  "distance_km": 5.9,
+  "tags": [
+   "한강",
+   "산책",
+   "일몰"
+  ],
+  "themes": [
+   "walk",
+   "sunset",
+   "photo"
+  ],
+  "description": "한강변 산책과 풍경 감상을 즐길 수 있는 공원입니다. 기상과 현장 통제 안내를 확인해 주세요.",
+  "emoji": "🌇",
+  "color": "blue",
+  "latitude": 37.5256731,
+  "longitude": 126.9360586,
+  "osm_id": "relation/7550666",
+  "source": "openstreetmap",
+  "west_openness": 0,
+  "parking": "미확인",
+  "toilet": "미확인",
+  "car_camping": "미확인",
+  "verified": false,
+  "verified_at": null,
+  "source_note": null
+ }
+]
