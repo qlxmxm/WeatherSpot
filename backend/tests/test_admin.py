@@ -39,8 +39,10 @@ def test_hit_rate_and_collection_rate(client):
     today = kst_today()
     with SessionLocal() as s:
         user_id = s.query(User).filter_by(email=ADMIN).one().id
-        for i, (grade, rating) in enumerate([("매우 좋음", "good"), ("좋음", "bad"), ("보통", "ok"), ("나쁨", "bad"), (None, "good")]):
-            s.add(make_place(f"p{i}"))
+        cases = [("매우 좋음", "good"), ("좋음", "bad"), ("보통", "ok"), ("나쁨", "bad"), (None, "good")]
+        s.add_all([make_place(f"p{i}") for i in range(len(cases))])
+        s.flush()  # PostgreSQL 은 외래 키를 강제하므로 장소를 먼저 저장한다(SQLite 는 순서와 무관하게 통과)
+        for i, (grade, rating) in enumerate(cases):
             s.add(Feedback(user_id=user_id, place_id=f"p{i}", visit_date=today, rating=rating,
                            predicted_grade=grade, prediction_source="snapshot" if grade else "none"))
         s.add_all([
