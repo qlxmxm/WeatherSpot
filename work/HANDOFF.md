@@ -1,4 +1,4 @@
-# WeatherSpot 인수인계 (2026-12-22 기준)
+# WeatherSpot 인수인계 (2026-12-22 밤 기준)
 
 ## 프로젝트
 - 학원(IBM x RedHat AX Academy) 최종 프로젝트, 혼자 진행. 목표: 배포·운영 경험(React + FastAPI + AWS), 수익화는 보류(유료 플랜 쓰지 않음).
@@ -66,6 +66,18 @@
 - 실제 watsonx 확인: 「답답한 마음을 날려버릴 시원하고 탁 트인 날」→ `clear_sky:2,clear_view:2` (1.8초). 「오늘 점심 뭐 먹지」→ 해석 없음 → 되묻기. 하루 한도(10회) 때문에 30문장 평가는 아직 못 함.
 - 테스트 166개 통과, 프론트 빌드 통과(lint는 기존 경고 2개).
 
+### GitHub + AWS 배포 완료 (2026-12-22 밤)
+- **GitHub**: https://github.com/qlxmxm/WeatherSpot (공개, MIT). 공개 전 점검: 키·`.env` 없음(기록 포함), 사진 26장 Commons 메타데이터 대조, `NOTICE.md`(출처·라이선스), 커밋 작성자는 noreply 주소로 재작성(강제 푸시 1회). CI(`.github/workflows/ci.yml`) 전부 통과(PostgreSQL 외래 키 순서 테스트 오류 수정).
+- **AWS**: 무료 플랜 + **시드니(`ap-southeast-2`)** — 무료 플랜은 서울 등 다른 리전을 쓰려면 유료 업그레이드가 필요해서 시드니로 결정. 계정은 AWS Builder ID(구글 로그인), MFA 등록. 무료 플랜은 크레딧 $100·**2027-06-22까지**(남은 크레딧은 콘솔 '청구'에서 확인). 이 계정 유형에는 Budgets가 없음(무료 플랜은 크레딧 초과 청구가 없는 구조).
+- **서버**: EC2 `t3.small`, Ubuntu 24.04, 25GiB, 스왑 2GB, 탄력적 IP `13.55.61.194`, 보안 그룹 22(내 IP만)·80·443, 키 `C:\Users\User\.ssh\weatherspot-key.pem`(저장소에 넣지 말 것), 서버 접속: `ssh -i $HOME\.ssh\weatherspot-key.pem ubuntu@weatherspot-2612.duckdns.org`.
+- **도메인**: DuckDNS `weatherspot-2612.duckdns.org`(탄력적 IP를 가리킴). DuckDNS token은 비밀.
+- **HTTPS**: Let's Encrypt 실제 인증서 발급·자동 갱신 확인. 이 과정에서 `deploy/init-letsencrypt.sh`의 certbot entrypoint 버그(발급 단계가 무한 대기)를 고쳤다.
+- **서버 상태**: `~/WeatherSpot`(git clone), `.env`는 서버에서 만들었고(DB 비번·JWT는 서버에서 무작위 생성, 화면에 출력 안 함) `ADMIN_EMAILS`·`LETSENCRYPT_EMAIL`은 사용자 이메일. AI(watsonx)는 꺼짐. 서울 공원 14곳은 `backend/data/seoul_places.json`에서 백엔드 시작 때 없는 것만 추가(원래 개발 DB에서 한 번 복사했었음. 개발 DB와 서버 DB는 `places` 열 순서가 달라 복사할 땐 열 이름을 명시해야 함).
+- **자동 백업**: 서버 crontab `30 4 * * *`(서버 시간 UTC = KST 13:30), `backups/`에 14개 유지. 서버가 사라지면 백업도 사라지므로 평가 끝나기 전에 내 PC로 복사.
+- **업데이트 방법**: 로컬에서 커밋·푸시 → 서버에서 `cd ~/WeatherSpot && git pull && docker compose -f compose.prod.yaml up -d --build`.
+- **평가 후 정리**(요금·보안): EC2 인스턴스 종료 + 탄력적 IP 해제 + DuckDNS 도메인 삭제/변경 + 키 페어·보안 그룹 삭제(`deploy/DEPLOY.md` 7번).
+- 직접 확인 필요: 사이트 가입 후 운영 현황 화면, 휴대폰 홈 화면 추가(PWA).
+
 ## 사용자가 할 일
 - `.env`에 `ADMIN_EMAILS=본인 이메일` 추가 후 `docker compose up -d` (필요하면 `WATSONX_DAILY_LIMIT` 조정). 예시는 `.env.example`.
 - `http://localhost:5173`에서 화면 확인(노을 카드, 피드백 버튼, 운영 현황, 홈 화면 추가).
@@ -79,12 +91,12 @@
 - 초미세먼지(pm25) 입력이 아직 없음(Open-Meteo Air Quality API 연결 후보).
 - watsonx 실제 남은 무료 한도는 IBM 콘솔에서만 확인 가능(서버는 자기 호출만 셈).
 - 시간 계산은 서버 기준 KST. 여러 워커로 늘려도 수집은 DB 유니크로 1번만 실행되지만, 수집 스레드는 워커마다 뜸.
-- 프로젝트 폴더가 아직 git 저장소가 아님. 배포(서버에서 git clone)와 CI를 쓰려면 GitHub 저장소가 먼저 필요.
+- 서버는 시드니 리전이라 한국에서 응답이 조금 느림(무료 플랜 제약).
 
 ## 다음 작업 (계획)
 - **구조 개선은 ②③ 완료**(성질 사전, AI 해석+칩). 남은 것: ④ 한국어 예시 30문장 실제 watsonx 측정(하루 한도 10회라 사용자 승인 후 한도 조정/나눠서), 임베딩(한도가 병목일 때), 원거리 날짜 안개 '가능성' 문구.
 - 수집기도 새 프로필용 원본 예보를 미리 받아 두게 할지는 미정(지금 수집기는 노을 스냅샷 전용).
-- 9단계 AWS(유료, 마지막): `deploy/DEPLOY.md` 순서대로. 계정·결제·도메인·키는 사용자가. 그 전에 GitHub 저장소(코드 업로드 + CI) 필요 — 아직 git 저장소가 아님.
+- 9단계 AWS 배포 완료(위 섹션). 남은 것: 직접 확인(가입·PWA), watsonx 서버 연결(키는 사용자가 서버 `.env`에), 한국어 30문장 평가, 점수 기준 보정.
 - 운영 확장: 웹 푸시, 피드백 기반 점수 보정.
 
 ## 환경 메모

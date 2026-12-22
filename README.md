@@ -1,83 +1,93 @@
-# Weather Spot
+# WeatherSpot — 날씨로 고르는 서울 근교 장소 추천
 
-Local weather-aware place recommendation prototype.
+> IBM x RedHat AX Academy 최종 프로젝트 (1인 개발)
+> 배포: **https://weatherspot-2612.duckdns.org** (AWS EC2 무료 플랜, 평가 기간 동안 운영)
 
-## Stack
-- React + Vite, Axios, TanStack React Query
-- FastAPI, Pydantic, SQLAlchemy, JWT bearer authentication
-- PostgreSQL via Docker Compose
-- Argon2 password hashing with `pwdlib`
-- LangChain retrieval with a local persistent Chroma vector store
-- Open-Meteo weather API (15-minute cache and UI refresh cadence; response labels sample data and marks the last successful observation stale if refresh fails)
-- OpenStreetMap/Nominatim place coordinates cached in PostgreSQL
+"오늘 노을이 예쁠까?", "안개 낀 고요한 풍경이 보고 싶어", "별이 잘 보이는 밤은 언제지?"처럼 **날씨가 좋은 이유와 함께** 갈 만한 곳을 골라 줍니다.
+점수는 확률(%)이 아니라 **등급(매우 좋음 / 좋음 / 보통 / 나쁨 / 판단 불가) + 한 줄 근거**로 보여 주고, 확인하지 못한 장소 정보(주차·화장실·차박·시야)는 "미확인"으로 표시합니다.
 
-## Run locally with Docker Compose
-1. Copy `.env.example` to `.env` and replace `JWT_SECRET` with a random secret of at least 32 characters. Watsonx stays disabled unless you explicitly enable it.
-2. Start the complete stack from the project root: `docker compose up -d --build`.
-3. Open `http://localhost:5173`. The API docs are at `http://localhost:8000/docs`.
+## 주요 기능
+| 기능 | 설명 |
+| --- | --- |
+| 노을 추천 | 일몰 시각 기준 구름·강수·시야 등으로 점수화, 백그라운드 수집기가 하루 3번(08:00, 14:00, 일몰 2시간 전) 예보 스냅샷 저장 |
+| 선호 날씨 프로필 9종 | 안개, 맑은 하늘, 비 오는 날, 눈 오는 날, 달 구경, 별 보기, 일출, 구름 구경, 포근한 산책 |
+| 자유 문장 채팅 | "혼자서 안개 자욱한 경치를 느끼고 싶어, 차로 1시간"처럼 말하면 날짜·출발지·이동시간까지 이해하고 TOP 3를 추천. 결과가 나쁘면 이유를 데이터로 설명하고 더 좋은 날을 제안 |
+| AI 문장 해석 | 규칙으로 못 알아듣는 기분·긴 문장은 AI가 "원하는 날씨 성질" JSON으로만 바꾸고, 점수는 항상 코드가 계산. "이렇게 이해했어요" 칩에서 조건을 빼고 다시 찾기 |
+| 피드백 수집 | 로그인한 사용자가 다녀온 뒤 "좋았어요/보통/별로"를 남기면 예측 등급과 비교(적중률은 관리자 화면) |
+| 운영 현황 | 관리자(`ADMIN_EMAILS`)만: 수집 성공률, AI 호출·토큰, 피드백 적중률 |
+| 기타 | 장소별 즐겨찾기, 지도(OpenStreetMap), 장소 사진(저작자 표기), PWA(홈 화면 추가) |
 
-Docker Compose builds the React/Nginx frontend and FastAPI backend, starts PostgreSQL, applies Alembic migrations before the API starts, and keeps PostgreSQL and Chroma data in named volumes.
-The place detail dialog uses React Leaflet and OpenStreetMap raster tiles, with visible attribution. FastAPI proxies tiles with a Weather Spot User-Agent and caches up to 1,024 tiles for seven days. The endpoint is configurable through `VITE_OSM_TILE_URL`; follow the [OSM tile usage policy](https://operations.osmfoundation.org/policies/tiles/).
+## 설계 원칙
+1. **점수·등급은 규칙(코드)이 계산합니다.** AI는 문장을 고정된 JSON(원하는 날씨 성질·가중치·시간대)으로 바꾸는 보조 역할만 하고, 목록 밖의 값은 모두 버립니다.
+2. **날씨 성질 사전(`backend/app/knowledge/weather_glossary.json`)** 하나를 점수 규칙, AI 프롬프트, 화면 칩이 함께 씁니다. 각 성질에 "정의 / 경험칙" 근거를 표시했고, 기준값은 검증 전 경험칙입니다.
+3. **확인되지 않은 속성은 점수에 넣지 않습니다.** 장소 속성은 직접 확인한 값(`verified=Y`)만 사용합니다.
+4. **무료 한도를 지킵니다.** AI 호출은 하루 상한(`WATSONX_DAILY_LIMIT`)과 6시간 캐시, 제공자별 기록(`ai_calls`)으로 보호하고, 키가 없거나 한도를 넘으면 로컬 규칙·RAG로 대체합니다.
 
-Ports are bound to `127.0.0.1` (this PC only). To open the web UI to your LAN or Tailscale, set `WEB_BIND=0.0.0.0` in `.env`; the database and API ports stay local.
+## 기술 스택
+- **프런트엔드:** React 19, Vite, TanStack Query, axios, react-leaflet, PWA(service worker)
+- **백엔드:** FastAPI, Pydantic, SQLAlchemy 2, Alembic, JWT(Argon2 해시)
+- **데이터:** PostgreSQL 17, Chroma(방문 안내 RAG), Open-Meteo 예보 API, OpenStreetMap
+- **AI(선택):** IBM watsonx.ai(기본) 또는 Google Gemini — `.env`의 `NL_PROVIDER`로 전환
+- **운영:** Docker Compose, Nginx, Let's Encrypt(HTTPS 자동 갱신), GitHub Actions CI, AWS EC2
 
-## Production
-- `compose.prod.yaml`: only Nginx (80/443) is published; DB and API stay on the internal network, `/docs` is disabled, logs rotate.
-- `deploy/init-letsencrypt.sh` issues the first HTTPS certificate (`--self-signed` for local checks, `STAGING=1` for practice); certbot renews automatically.
-- `deploy/backup-db.sh` dumps PostgreSQL to `backups/` and keeps the latest 14.
-- Step-by-step server guide: `deploy/DEPLOY.md`. Secrets template: `.env.prod.example`. CI draft: `work/ci.yml` (copy to `.github/workflows/ci.yml`).
-- Health: `GET /api/health` (process) and `GET /api/ready` (database).
+## 폴더 구조
+```
+backend/app/        API·점수 엔진(profiles.py, scoring.py)·채팅(routes_chat.py, nl_query.py, nl_ai.py)·수집기(collector.py)
+backend/app/knowledge/   날씨 성질 사전, 방문 안내 문서
+backend/data/       장소 데이터(sunset_candidates.csv, seoul_places.json)
+backend/tests/      pytest 168개
+backend/alembic/    DB 마이그레이션
+frontend/src/       화면(App.jsx, ChatPanel.jsx)
+deploy/             운영 서버 가이드(DEPLOY.md), 인증서·백업 스크립트, nginx 설정
+.github/workflows/  CI (백엔드 SQLite·PostgreSQL 테스트, 프런트 lint·빌드, 운영 이미지 빌드)
+```
 
-## Run in development mode
-1. Start Docker Desktop, then run `docker compose up -d db` from the project root.
-2. In `backend`, activate `..\.venv\Scripts\Activate.ps1`, run `alembic upgrade head`, then run `python -m uvicorn app.main:app --reload`.
-3. In `frontend`, run `npm run dev`.
+## 로컬에서 실행 (Docker Compose)
+1. `.env.example`을 `.env`로 복사하고 `JWT_SECRET`을 32자 이상 무작위 값으로 바꿉니다. AI(watsonx)는 켜지 않으면 비활성입니다.
+2. 프로젝트 루트에서 `docker compose up -d --build`
+3. `http://localhost:5173` (API 문서는 `http://localhost:8000/docs`)
 
-## Database migrations
-Alembic tracks schema changes in `backend/alembic/versions`. Docker applies migrations before starting FastAPI. For local development, run `alembic upgrade head` from `backend` before starting the API.
+포트는 `127.0.0.1`에만 열립니다. DB 마이그레이션과 장소 가져오기는 백엔드 시작 때 자동으로 실행됩니다.
 
-## Place data
-The project starts with six seed places and includes a one-time Nominatim importer for their OpenStreetMap coordinates plus eight additional curated Seoul places. The app stores OSM IDs and coordinates in PostgreSQL; normal browsing does not query Nominatim.
+### 개발 모드
+1. `docker compose up -d db`
+2. `backend`에서 가상환경을 켜고 `alembic upgrade head` 후 `python -m uvicorn app.main:app --reload`
+3. `frontend`에서 `npm run dev`
 
-- Development mode, from `backend`: `python scripts/import_osm_places.py` and `python scripts/import_osm_pois.py`
-- Docker Compose: `docker compose exec backend python scripts/import_osm_places.py` and `docker compose exec backend python scripts/import_osm_pois.py`
+### 테스트
+```
+cd backend && python -m pytest -q          # 168개 (SQLite). CI는 PostgreSQL에서도 실행
+cd frontend && npm run lint && npm run build
+```
 
-The importers skip cached records and wait 1.1 seconds between Nominatim requests. This is a one-time import; the app does not use Nominatim as a live search API. Coordinates and OSM IDs come from OSM; Weather Spot provides the short descriptions and theme labels. Follow the [Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/), including its request limit and attribution requirements.
+## 자유 문장 해석(AI) 설정
+- 기본은 watsonx입니다. `.env`에 `WATSONX_ENABLED=true`와 키·프로젝트 정보를 넣으면 켜집니다(예시는 `.env.example`). IBM 무료(Lite) 한도 안에서만 쓰고, 키는 `.env`에만 둡니다.
+- `NL_PROVIDER=gemini`로 바꾸고 `GEMINI_API_KEY`, `GEMINI_MODEL`을 넣으면 Gemini를 씁니다.
+- `NL_AUTO_FALLBACK=true`는 한도 초과·실패 때 다른 제공자로 자동 전환합니다. **사용자 문장이 외부(Google)로 전송되므로 기본은 꺼짐**입니다.
+- 규칙으로 알아듣는 문장(노을, 안개, 별 등)은 AI를 부르지 않습니다.
 
-## API
-- `GET /api/health`, `GET /api/map-tiles/{z}/{x}/{y}.png`
+## 운영 배포 (AWS)
+- `compose.prod.yaml`: 밖으로는 Nginx(80/443)만 열리고 DB·백엔드는 내부 네트워크에서만 접근합니다. 운영에서는 `/docs`가 꺼집니다.
+- `deploy/init-letsencrypt.sh`: 첫 HTTPS 인증서 발급(`STAGING=1`로 연습 가능), 이후 certbot이 자동 갱신
+- `deploy/backup-db.sh`: PostgreSQL 백업(최근 14개 유지), 서버 crontab에 매일 실행
+- 순서별 안내는 **[deploy/DEPLOY.md](deploy/DEPLOY.md)**. 이 프로젝트는 AWS 무료 플랜(시드니 리전) + DuckDNS 도메인으로 배포했고, 평가가 끝나면 서버와 탄력적 IP를 삭제합니다.
+
+## 데이터와 출처
+- 날씨: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0, 15분 캐시, 같은 격자(약 5km)는 한 번만 요청)
+- 장소 좌표: OpenStreetMap (ODbL). 노을 후보 30곳(`sunset_candidates.csv`, 좌표 없는 1곳은 건너뜀)과 서울 도심 공원 14곳(`seoul_places.json`)
+- 사진: Wikimedia Commons(한국관광공사 공공누리 제1유형 포함) 26장을 원본 주소로 불러오며, 촬영자·라이선스·링크를 화면에 표시합니다. 사진이 없는 장소는 일러스트로 대체합니다.
+- 자세한 출처와 라이선스는 **[NOTICE.md](NOTICE.md)**, 코드 라이선스는 MIT(`LICENSE`)입니다.
+
+## API 요약
+- `GET /api/health`, `GET /api/ready`
 - `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`
-- `GET /api/locations`, `GET /api/places`, `GET /api/places/{place_id}`
-- `GET /api/recommendations?theme=walk&location=city-hall&radius_km=15` (each result includes weather, theme, and distance reasons for its score)
-- Authenticated: `GET /api/me/favorites`, `PUT` and `DELETE /api/me/favorites/{place_id}`
+- `GET /api/places`, `GET /api/places/{id}`, `GET /api/recommendations`, `GET /api/profiles`
+- `POST /api/chat` — 문장 한 줄로 추천(이해한 내용·근거·제안 포함)
+- 로그인 필요: 즐겨찾기(`/api/me/favorites`), 피드백, 관리자 통계(`/api/admin/stats`)
 
-JWT tokens expire after 60 minutes. Favorites belong to the signed-in PostgreSQL user. The place detail guide retrieves relevant local notes from `backend/app/knowledge/visit_guides.json` through LangChain and Chroma. On first retrieval after an API start, the Chroma collection adds new notes, refreshes changed notes by content hash, and removes stale notes. Chroma may download its default local embedding model the first time it indexes a query; this does not use a paid API. Watsonx.ai generation is disabled by default. Enabling it sends the place and weather context to IBM; check IBM account pricing before setting `WATSONX_ENABLED=true` and adding credentials. AWS deployment remains future work.
-
-
-## Weather preference profiles and chat
-People like different weather, so besides the sunset rules there is a shared profile engine (`backend/app/profiles.py`): fog, clear sky, rainy day, snowy day, stargazing, sunrise, cloudscape, and a mild walk. Each profile lists ideal ranges (cloud cover, visibility, dew-point gap, moon brightness, precipitation, …) and scores the forecast as a grade plus short reasons. Place attributes that are not verified (light pollution, view, quiet) are never scored; they are shown as notes.
-
-`POST /api/chat` takes a sentence such as "별이 보고 싶은 밤이야, 홍대에서 차로 1시간", shows what it understood (defaults are marked), and returns up to three places. If nothing fits it says why with forecast data and suggests a better day. Rules parse the sentence for free; watsonx is only a fallback to classify the theme and shares the daily call limit. `GET /api/profiles` lists the presets.
-
-## Current MVP scope
-- The interface follows the selected Seoul area and shows live weather in both the overview and hero panel. Weather and recommendation queries refresh every 15 minutes; request failures expose a retry action.
-- Recommendation scores explain rain, wind, temperature, selected theme, and distance factors. The current curated dataset covers 14 Seoul places; the importer is a one-time data bootstrap, not continuous nationwide place discovery.
-- Account registration, sign-in, and per-user saved places work in the local stack. Expired favorite requests return the UI to the signed-out state.
-- Watsonx.ai is an optional integration and remains disabled. AWS resources have not been created. Both require separate credentials or deployment choices; AWS services can incur charges.
-
-Before a public or commercial release, decide on a larger maintained place dataset, production authentication and secret handling, hosting and domain, privacy/retention policy, and an OSM tile provider appropriate for expected traffic. This prototype does not include password recovery, email verification, or multi-region place coverage.
-
-
-26 places have a photo, shown on the card and detail view with the source file, creator, and license link (the remaining places use an illustration). Photographs are hot-linked from Wikimedia Commons (including material from the Korea Tourism Organization under KOGL Type 1) under the listed open licenses; they are not stored in this repository. A place illustration remains as an automatic fallback if a remote image cannot load. See [NOTICE.md](NOTICE.md) for all third-party data and credits.
-
-
-## Enable IBM watsonx.ai generation
-The LangChain `ChatWatsonx` integration is already in `backend/app/rag.py`. It is gated by `WATSONX_ENABLED` and falls back to local Chroma RAG guidance when credentials are absent or the integration is disabled.
-
-1. In IBM Cloud, create an API key under **Manage > Access (IAM) > API keys**. IBM shows the secret only once; keep it private and do not paste it into chat or commit it.
-2. Put the API key in the `WATSONX_API_KEY` line in the ignored local `.env` file. The local `.env` is prefilled with the Dallas endpoint and the project ID shown in the user's Watsonx project screenshot.
-3. Set `WATSONX_ENABLED=true` in `.env`. The default model is `ibm/granite-3-3-8b-instruct`; change it if the model is unavailable in the selected project/region.
-4. From the project root, run `docker compose up -d backend` to recreate FastAPI with the new environment.
-5. Open a place detail. `Watsonx.ai · RAG` indicates successful LLM generation; `Local knowledge · RAG` means the local fallback was used.
-
-Keep the account on the free Lite plan and check its token quota in IBM Cloud. Do not upgrade to a billable plan for this setup. The IBM API key is stored only in the ignored local `.env` file.
+## 알려진 한계
+- 프로필 기준값(허용 폭·가중치)은 검증되지 않은 경험칙입니다. 피드백이 쌓이면 보정할 계획입니다.
+- 안개 등은 2일 이상 먼 예보에서 정확도가 낮습니다. 달 밝기는 근사 계산(월출·월몰 미반영)입니다.
+- 장소별 날씨 차이는 약 5km 격자 단위입니다. 빛공해·조용함 같은 장소 속성은 출처 확인 전까지 점수에 넣지 않습니다.
+- 이동시간은 자동차 기준 추정값(직선거리 기반)입니다. 비밀번호 찾기와 이메일 인증은 없습니다.
+- 서버는 한국이 아닌 시드니 리전(무료 플랜 제약)에 있어 응답이 조금 느릴 수 있습니다.
