@@ -38,7 +38,8 @@ echo "### 3/4 임시 인증서 삭제 후 Let's Encrypt 발급 요청"
   rm -rf '/etc/letsencrypt/live/$DOMAIN' '/etc/letsencrypt/archive/$DOMAIN' '/etc/letsencrypt/renewal/$DOMAIN.conf'"
 STAGING_ARG=""
 [ "${STAGING:-0}" != "0" ] && STAGING_ARG="--staging"
-"${COMPOSE[@]}" run --rm certbot certonly --webroot -w /var/www/certbot \
+# certbot 서비스의 기본 entrypoint 는 갱신 반복 루프라서, 발급 명령을 직접 실행하려면 entrypoint 를 certbot 으로 바꿔야 한다.
+"${COMPOSE[@]}" run --rm --entrypoint certbot certbot certonly --webroot -w /var/www/certbot \
   $STAGING_ARG -d "$DOMAIN" --email "$EMAIL" --agree-tos --no-eff-email --rsa-key-size 4096 --non-interactive
 
 echo "### 4/4 nginx 설정 다시 읽기"
