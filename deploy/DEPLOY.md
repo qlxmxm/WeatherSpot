@@ -3,14 +3,23 @@
 8단계에서 만든 운영 구성을 서버에 올리는 순서. 계정·결제·키 발급은 직접 해야 하는 부분이다.
 
 ## 0. 비용 안전장치 먼저 (AWS 콘솔)
-1. **Billing → Budgets**: 월 예산(예: $5) + 80%/100% 메일 알림.
-2. 루트 계정 MFA 켜기, 작업용 IAM 사용자 만들기.
-3. 무료 혜택은 계정 생성 시점·플랜에 따라 다르다. 인스턴스 유형을 고르기 전에 콘솔의 Free Tier 화면에서 확인.
+이 프로젝트는 **AWS 무료 플랜(시드니 `ap-southeast-2`)** 으로 배포했다. 무료 플랜은 크레딧($100)이 떨어지거나 6개월(약 182일)이 지나면 서비스 접근이 종료되고, 크레딧을 넘겨 청구되지 않는다. 다른 리전(서울 등)을 쓰려면 유료 플랜 업그레이드가 필요해서 쓰지 않았다.
+1. 계정(AWS Builder ID, 구글 로그인)에 **MFA(인증 앱)** 를 등록하고 복구 이메일을 추가한다.
+2. **청구** 화면에서 남은 크레딧·남은 일수를 가끔 확인한다. (업그레이드 버튼은 누르지 않는다. 유료 플랜으로 올릴 때는 Budgets 로 월 예산 알림을 먼저 건다.)
+3. IAM 사용자는 만들지 않는다(이 계정은 사람 사용자에게 IAM 사용자를 쓰지 않는 방식).
 
 ## 1. 서버 준비 (EC2, Ubuntu 24.04 LTS)
-- 메모리 1GB 인스턴스면 빌드 중 부족할 수 있음 → 스왑 2GB 추가 권장.
-- 보안 그룹 인바운드: **22(내 IP만), 80, 443**. 5432·8000 은 열지 않는다(compose.prod.yaml 도 열지 않음).
-- 탄력적 IP 연결 → 도메인 A 레코드를 그 IP 로.
+- 인스턴스: `t3.small`(메모리 2GB, 프리 티어 사용 가능 표시), Ubuntu Server 24.04 LTS, 스토리지 gp3 25GiB, 키 페어 `weatherspot-key`(ED25519, .pem). **.pem 은 프로젝트 폴더 밖(`C:\Users\User\.ssh`)에 보관하고 저장소에 넣지 않는다.**
+- 메모리 1GB 인스턴스면 빌드 중 부족할 수 있음 → 스왑 2GB 추가(아래 명령).
+- 보안 그룹 인바운드: **22(내 IP만), 80, 443**. 5432·8000 은 열지 않는다(compose.prod.yaml 도 열지 않음). 인터넷 환경(집·학원·핫스팟)이 바뀌면 SSH 가 막히므로 보안 그룹 22번 규칙의 IP 를 새 IP 로 고친다.
+- **탄력적 IP** 를 인스턴스에 연결한다(서버를 껐다 켜도 주소 유지).
+- 도메인: 무료 **DuckDNS** 서브도메인(예: `weatherspot-2612.duckdns.org`)을 만들고 current ip 에 탄력적 IP 를 넣는다. DuckDNS 의 token 은 비밀번호처럼 다룬다.
+
+### 서버 접속 (내 PC 의 PowerShell)
+```powershell
+ssh -i $HOME\.ssh\weatherspot-key.pem ubuntu@weatherspot-2612.duckdns.org
+```
+- 처음 접속 때 `yes` 를 입력한다. "UNPROTECTED PRIVATE KEY FILE" 오류가 나면 .pem 파일의 권한을 본인만 읽도록 줄여야 한다(아래 문제 해결).
 
 ```bash
 # 서버에서
@@ -23,8 +32,8 @@ sudo timedatectl set-timezone Asia/Seoul   # 로그·백업 시각 보기 편하
 
 ## 2. 코드와 비밀값
 ```bash
-git clone <저장소 주소> WeatherSpot && cd WeatherSpot
-cp .env.prod.example .env && nano .env      # DOMAIN, LETSENCRYPT_EMAIL, POSTGRES_PASSWORD, JWT_SECRET, ADMIN_EMAILS, WATSONX_*
+git clone https://github.com/qlxmxm/WeatherSpot.git && cd WeatherSpot   # 공개 저장소라 로그인 없이 받는다
+cp .env.prod.example .env && nano .env      # DOMAIN=weatherspot-2612.duckdns.org, LETSENCRYPT_EMAIL, POSTGRES_PASSWORD, JWT_SECRET, ADMIN_EMAILS, WATSONX_*(선택), NL_*(선택)
 openssl rand -hex 24   # POSTGRES_PASSWORD 용
 openssl rand -hex 32   # JWT_SECRET 용
 ```
@@ -73,3 +82,12 @@ docker image prune -f
 | backend unhealthy | `logs backend` — `.env` 의 JWT_SECRET(32자 이상), POSTGRES_PASSWORD |
 | 429 응답 | Nginx 요청 제한(로그인 분당 10회, API 초당 10회). `deploy/nginx/default.conf.template` 에서 조정 |
 | 메모리 부족으로 빌드 중단 | 스왑 확인(`free -h`) |
+| SSH 가 응답 없음(timeout) | 보안 그룹 22번 규칙의 IP 가 지금 내 공인 IP 와 같은지(인터넷이 바뀌면 달라진다) |
+| `.pem` 권한 오류(Windows) | PowerShell: `icacls $HOME\.ssh\weatherspot-key.pem /inheritance:r /grant:r "$($env:USERNAME):(R)"` |
+| 인증서 발급 실패(DuckDNS) | `nslookup 도메인` 이 탄력적 IP 로 나오는지, 80 포트가 열렸는지 |
+
+## 7. 평가가 끝나면 정리(요금·보안)
+1. 필요하면 `./deploy/backup-db.sh` 로 DB 백업을 내 PC 로 복사한다.
+2. EC2 인스턴스를 **종료(삭제)** 하고, 연결되어 있던 **탄력적 IP 를 해제(릴리스)** 한다. 서버만 중지하면 디스크·IP 요금이 계속 나간다.
+3. DuckDNS 도메인을 삭제하거나, 다른 서버를 가리키게 바꾼다.
+4. 키 페어(.pem)와 보안 그룹(`launch-wizard-*`)도 더 쓰지 않으면 삭제한다.
