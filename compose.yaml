@@ -1,0 +1,73 @@
+# 개발용 구성. 포트는 이 PC 안에서만 열린다(127.0.0.1).
+# 같은 네트워크/Tailscale 에서 화면을 봐야 하면 .env 에 WEB_BIND=0.0.0.0 (DB·API 포트는 계속 PC 전용).
+# 운영 서버용은 compose.prod.yaml 을 쓴다.
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  db:
+    image: postgres:17-alpine
+    logging: *default-logging
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: weather_spot
+      POSTGRES_USER: weather_spot
+      POSTGRES_PASSWORD: local_dev_password
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U weather_spot -d weather_spot"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+    logging: *default-logging
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://weather_spot:local_dev_password@db:5432/weather_spot
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - chroma_data:/app/chroma_data
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: /
+        VITE_OSM_TILE_URL: ${VITE_OSM_TILE_URL:-/api/map-tiles/{z}/{x}/{y}.png}
+    logging: *default-logging
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    ports:
+      - "${WEB_BIND:-127.0.0.1}:5173:80"
+
+volumes:
+  postgres_data:
+  chroma_data:

@@ -1,0 +1,16 @@
+{
+  "name": "Weather Spot · 노을 명소 파인더",
+  "short_name": "Weather Spot",
+  "description": "수도권 노을 명소를 예보로 평가해 오늘의 TOP 3를 추천합니다.",
+  "lang": "ko",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fafaf7",
+  "theme_color": "#284b3a",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,94 @@
+# 운영 서버(EC2 등)용 구성.
+#   docker compose -f compose.prod.yaml up -d --build
+# - 밖으로 열리는 포트는 Nginx(web)의 80/443 뿐. DB·백엔드는 내부 네트워크에서만 접근.
+# - 비밀값은 서버의 .env (예시: .env.prod.example). POSTGRES_PASSWORD 는 영문·숫자만(URL 에 들어감).
+# - 첫 HTTPS 인증서는 deploy/init-letsencrypt.sh 로 발급. 이후 certbot 이 12시간마다 갱신 확인.
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: always
+    logging: *default-logging
+    environment:
+      POSTGRES_DB: weather_spot
+      POSTGRES_USER: weather_spot
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD 를 .env 에 설정하세요}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U weather_spot -d weather_spot"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+    restart: always
+    logging: *default-logging
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://weather_spot:${POSTGRES_PASSWORD}@db:5432/weather_spot
+      ENABLE_DOCS: "false"
+      FORWARDED_ALLOW_IPS: "*"
+      CORS_ORIGINS: https://${DOMAIN:?DOMAIN 을 .env 에 설정하세요}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/ready', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+    volumes:
+      - chroma_data:/app/chroma_data
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: /
+        VITE_OSM_TILE_URL: /api/map-tiles/{z}/{x}/{y}.png
+    restart: always
+    logging: *default-logging
+    environment:
+      DOMAIN: ${DOMAIN}
+    # 인증서가 갱신되면 반영되도록 6시간마다 nginx 설정을 다시 읽는다.
+    command: ["/bin/sh", "-c", "while :; do sleep 6h & wait $${!}; nginx -s reload; done & exec /docker-entrypoint.sh nginx -g 'daemon off;'"]
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - certbot_www:/var/www/certbot:ro
+      - letsencrypt:/etc/letsencrypt:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/nginx-health"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+
+  certbot:
+    image: certbot/certbot:latest
+    restart: unless-stopped
+    logging: *default-logging
+    entrypoint: ["/bin/sh", "-c", "trap exit TERM; while :; do certbot renew --webroot -w /var/www/certbot --quiet; sleep 12h & wait $${!}; done"]
+    volumes:
+      - certbot_www:/var/www/certbot
+      - letsencrypt:/etc/letsencrypt
+
+volumes:
+  postgres_data:
+  chroma_data:
+  certbot_www:
+  letsencrypt:

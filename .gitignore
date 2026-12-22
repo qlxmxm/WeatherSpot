@@ -1,0 +1,30 @@
+# 비밀·환경
+.env
+.env.*
+!.env.example
+!.env.prod.example
+*.pem
+*.key
+
+# 의존성·빌드 산출물
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# 데이터·캐시(로컬 DB·벡터 인덱스는 서버에서 다시 만든다)
+chroma_data/
+backend/chroma_data/
+backups/
+
+# 작업용 폴더(백업·캐시·로그·임시). 인수인계 문서와 CI 원본만 남긴다
+work/backup-*/
+work/npm-cache/
+work/pip-cache/
+work/docker-config/
+work/logs/
+work/temp/
+.vscode/
+.claude/

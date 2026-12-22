@@ -1,0 +1,975 @@
+{
+ "version": 1,
+ "readme": "날씨 성질 사전. 점수 규칙(backend/app/profiles.py), AI 문장 이해 프롬프트, 화면 칩 라벨이 이 파일 하나를 함께 쓴다. basis 가 '경험칙'인 값은 검증 전이며 피드백으로 보정한다. 장소 속성(빛공해·조용함 등)은 직접 확인한 값만 쓰므로 여기에 넣지 않는다.",
+ "time_windows": {
+  "dawn": {
+   "label": "새벽",
+   "hours": [
+    4,
+    7
+   ]
+  },
+  "morning": {
+   "label": "아침",
+   "hours": [
+    6,
+    10
+   ]
+  },
+  "daytime": {
+   "label": "낮",
+   "hours": [
+    10,
+    16
+   ]
+  },
+  "afternoon": {
+   "label": "오후",
+   "hours": [
+    13,
+    18
+   ]
+  },
+  "evening": {
+   "label": "저녁",
+   "hours": [
+    17,
+    20
+   ]
+  },
+  "night": {
+   "label": "밤",
+   "hours": [
+    20,
+    23
+   ]
+  }
+ },
+ "qualities": {
+  "clear_sky": {
+   "label": "맑은 하늘",
+   "ask": "구름이 적고 하늘이 맑음",
+   "aliases": [
+    "맑은 하늘",
+    "쾌청",
+    "파란 하늘",
+    "화창"
+   ],
+   "opposite": "overcast",
+   "basis": "경험칙",
+   "metric": "cloud_cover",
+   "criterion": {
+    "label": "구름량",
+    "hi": 15,
+    "hi_tol": 45,
+    "unit": "%",
+    "good": "구름량 {v}%로 하늘이 탁 트였어요",
+    "bad": "구름량 {v}%로 구름이 많아요"
+   }
+  },
+  "overcast": {
+   "label": "흐린 하늘",
+   "ask": "구름이 많아 흐리고 차분한 하늘",
+   "aliases": [
+    "흐린 날",
+    "우중충",
+    "차분한 하늘"
+   ],
+   "opposite": "clear_sky",
+   "basis": "경험칙",
+   "metric": "cloud_cover",
+   "criterion": {
+    "label": "구름량",
+    "lo": 70,
+    "lo_tol": 40,
+    "unit": "%",
+    "good": "구름량 {v}%로 하늘이 차분하게 흐려요",
+    "bad": "구름량 {v}%로 하늘이 맑아요"
+   }
+  },
+  "cloudy_sky": {
+   "label": "구름 구경",
+   "ask": "구름 모양이 살아 있는 하늘(구름량 30~70%)",
+   "aliases": [
+    "구름 구경",
+    "뭉게구름",
+    "구름 사진"
+   ],
+   "opposite": null,
+   "basis": "경험칙",
+   "metric": "cloud_cover",
+   "criterion": {
+    "label": "구름량",
+    "lo": 20,
+    "hi": 60,
+    "lo_tol": 20,
+    "hi_tol": 30,
+    "unit": "%",
+    "good": "구름량 {v}%로 일출 빛이 물들기 좋아요",
+    "bad_lo": "구름량 {v}%로 구름이 거의 없어 단조로울 수 있어요",
+    "bad_hi": "구름량 {v}%로 해를 가릴 수 있어요"
+   }
+  },
+  "no_rain": {
+   "label": "비 걱정 없음",
+   "ask": "비가 올 가능성이 낮음(강수확률)",
+   "aliases": [
+    "비 안 오는",
+    "비 걱정 없는"
+   ],
+   "opposite": "rain",
+   "basis": "경험칙",
+   "metric": "rain_probability",
+   "criterion": {
+    "label": "강수확률",
+    "unit": "%",
+    "hi": 10,
+    "hi_tol": 40,
+    "good": "강수확률 {v}%로 비 걱정이 없어요",
+    "bad": "강수확률 {v}%로 비가 올 수 있어요"
+   }
+  },
+  "rain": {
+   "label": "비 오는 날",
+   "ask": "예보 시간대에 비가 내림",
+   "aliases": [
+    "비 오는 날",
+    "빗소리",
+    "빗속"
+   ],
+   "opposite": "no_rain",
+   "basis": "WMO 날씨 코드(비) 비율, 기준값은 경험칙",
+   "metric": "rain_ratio",
+   "criterion": {
+    "label": "비 예보",
+    "lo": 0.5,
+    "lo_tol": 0.5,
+    "good": "예보 시간 대부분 비가 내려요",
+    "bad": "비 소식이 거의 없어요"
+   },
+   "window": [
+    10,
+    20
+   ],
+   "window_name": "비 구경 시간대"
+  },
+  "rain_amount": {
+   "label": "빗소리 들을 만한 비",
+   "ask": "빗소리를 즐길 만한 적당한 강수량(1~12mm)",
+   "aliases": [
+    "빗소리",
+    "비 구경"
+   ],
+   "opposite": null,
+   "basis": "경험칙",
+   "metric": "precip_mm",
+   "criterion": {
+    "label": "예상 강수량",
+    "lo": 1,
+    "hi": 12,
+    "hi_tol": 10,
+    "unit": "mm",
+    "decimals": 1,
+    "good": "예상 강수량 {v}mm로 빗소리를 즐기기 좋아요",
+    "bad_lo": "예상 강수량 {v}mm로 비가 거의 오지 않아요",
+    "bad_hi": "예상 강수량 {v}mm로 너무 많이 와요"
+   },
+   "window": [
+    10,
+    20
+   ],
+   "window_name": "비 구경 시간대"
+  },
+  "no_storm": {
+   "label": "뇌우 없음",
+   "ask": "뇌우가 없음",
+   "aliases": [
+    "안전한"
+   ],
+   "opposite": null,
+   "basis": "WMO 날씨 코드 95·96·99(뇌우) 비율",
+   "metric": "storm_ratio",
+   "criterion": {
+    "label": "뇌우",
+    "hi": 0,
+    "hi_tol": 0.3,
+    "good": "뇌우 예보가 없어 안전해요",
+    "bad": "뇌우 가능성이 있어 위험해요"
+   }
+  },
+  "snow": {
+   "label": "눈 오는 날",
+   "ask": "예보 시간대에 눈이 내림",
+   "aliases": [
+    "눈 오는 날",
+    "첫눈",
+    "설경"
+   ],
+   "opposite": null,
+   "basis": "WMO 날씨 코드(눈) 비율, 기준값은 경험칙",
+   "metric": "snow_ratio",
+   "criterion": {
+    "label": "눈 예보",
+    "lo": 0.3,
+    "lo_tol": 0.3,
+    "good": "예보 시간에 눈이 내려요",
+    "bad": "눈 소식이 없어요"
+   },
+   "window": [
+    7,
+    20
+   ],
+   "window_name": "눈 구경 시간대"
+  },
+  "snow_amount": {
+   "label": "눈 쌓일 만한 적설",
+   "ask": "눈 구경할 만큼의 적설(0.5~8cm)",
+   "aliases": [
+    "눈 쌓인"
+   ],
+   "opposite": null,
+   "basis": "경험칙",
+   "metric": "snowfall_cm",
+   "criterion": {
+    "label": "예상 적설",
+    "lo": 0.5,
+    "hi": 8,
+    "lo_tol": 0.5,
+    "hi_tol": 8,
+    "unit": "cm",
+    "decimals": 1,
+    "good": "예상 적설 {v}cm로 눈 구경하기 좋아요",
+    "bad_lo": "예상 적설 {v}cm로 눈이 거의 쌓이지 않아요",
+    "bad_hi": "예상 적설 {v}cm로 많아 이동이 위험해요"
+   },
+   "window": [
+    7,
+    20
+   ],
+   "window_name": "눈 구경 시간대"
+  },
+  "fog": {
+   "label": "안개",
+   "ask": "예보에 안개가 포함됨",
+   "aliases": [
+    "안개",
+    "물안개",
+    "운해",
+    "자욱한"
+   ],
+   "opposite": "no_fog",
+   "basis": "WMO 날씨 코드 45·48(안개) 비율",
+   "metric": "fog_ratio",
+   "criterion": {
+    "label": "안개 예보",
+    "lo": 0.3,
+    "lo_tol": 0.3,
+    "good": "예보에 안개가 포함돼 있어요",
+    "bad": "예보 코드에는 안개 표시가 없어요"
+   },
+   "window": [
+    4,
+    9
+   ],
+   "window_name": "안개가 잘 끼는 새벽~아침"
+  },
+  "no_fog": {
+   "label": "안개 없음",
+   "ask": "안개가 없음",
+   "aliases": [
+    "안개 없는"
+   ],
+   "opposite": "fog",
+   "basis": "WMO 날씨 코드 45·48(안개) 비율",
+   "metric": "fog_ratio",
+   "criterion": {
+    "label": "안개",
+    "hi": 0.1,
+    "hi_tol": 0.5,
+    "good": "안개 예보가 없어 시야가 깨끗해요",
+    "bad": "안개가 끼어 해가 흐릿할 수 있어요"
+   }
+  },
+  "low_visibility": {
+   "label": "가시거리 짧음",
+   "ask": "가시거리가 짧아 안개·박무가 낌",
+   "aliases": [
+    "자욱한",
+    "뿌연"
+   ],
+   "opposite": "clear_view",
+   "basis": "안개는 가시거리 1km 미만(기상 정의), 허용 폭은 경험칙",
+   "metric": "visibility_km",
+   "criterion": {
+    "label": "가시거리",
+    "hi": 1,
+    "hi_tol": 2,
+    "unit": "km",
+    "decimals": 1,
+    "good": "가시거리가 가장 짧을 때 {v}km로 안개가 낄 수 있어요",
+    "bad": "가시거리가 가장 짧을 때도 {v}km로 시야가 트여 있어요"
+   },
+   "window": [
+    4,
+    9
+   ],
+   "window_name": "안개가 잘 끼는 새벽~아침"
+  },
+  "clear_view": {
+   "label": "시야 또렷함",
+   "ask": "가시거리가 길어 멀리까지 또렷함",
+   "aliases": [
+    "시야 좋은",
+    "탁 트인",
+    "멀리까지"
+   ],
+   "opposite": "low_visibility",
+   "basis": "경험칙",
+   "metric": "visibility_km",
+   "criterion": {
+    "label": "가시거리",
+    "lo": 15,
+    "lo_tol": 10,
+    "unit": "km",
+    "decimals": 1,
+    "good": "가시거리 {v}km로 멀리까지 또렷해요",
+    "bad": "가시거리 {v}km로 시야가 흐려요"
+   }
+  },
+  "dew_close": {
+   "label": "촉촉한 공기",
+   "ask": "기온과 이슬점 차가 작아 수증기가 맺히기 쉬움",
+   "aliases": [
+    "촉촉한"
+   ],
+   "opposite": null,
+   "basis": "기온-이슬점 차가 작을수록 안개가 끼기 쉽다는 일반 원리, 기준값은 경험칙",
+   "metric": "dew_spread",
+   "criterion": {
+    "label": "기온-이슬점 차",
+    "hi": 2,
+    "hi_tol": 3,
+    "unit": "°C",
+    "decimals": 1,
+    "good": "기온과 이슬점 차가 가장 작을 때 {v}°C로 수증기가 맺히기 쉬워요",
+    "bad": "기온과 이슬점 차가 가장 작을 때도 {v}°C로 커서 안개가 맺히기 어려워요"
+   },
+   "window": [
+    4,
+    9
+   ],
+   "window_name": "안개가 잘 끼는 새벽~아침"
+  },
+  "humid_air": {
+   "label": "습한 공기",
+   "ask": "공기가 습함",
+   "aliases": [
+    "촉촉한",
+    "눅눅한"
+   ],
+   "opposite": "dry_air",
+   "basis": "경험칙",
+   "metric": "humidity",
+   "criterion": {
+    "label": "습도",
+    "lo": 90,
+    "lo_tol": 25,
+    "unit": "%",
+    "good": "습도 {v}%로 공기가 촉촉해요",
+    "bad": "습도 {v}%로 공기가 건조해요"
+   }
+  },
+  "dry_air": {
+   "label": "쾌적한 공기",
+   "ask": "공기가 건조하고 쾌적함",
+   "aliases": [
+    "쾌적한",
+    "뽀송한"
+   ],
+   "opposite": "humid_air",
+   "basis": "경험칙",
+   "metric": "humidity",
+   "criterion": {
+    "label": "습도",
+    "unit": "%",
+    "hi": 70,
+    "hi_tol": 25,
+    "good": "습도 {v}%로 쾌적해요",
+    "bad": "습도 {v}%로 후덥지근해요"
+   }
+  },
+  "calm_wind": {
+   "label": "잔잔한 바람",
+   "ask": "바람이 약함",
+   "aliases": [
+    "잔잔한",
+    "고요한",
+    "바람 없는"
+   ],
+   "opposite": "windy",
+   "basis": "경험칙",
+   "metric": "wind_speed",
+   "criterion": {
+    "label": "바람",
+    "unit": "m/s",
+    "decimals": 1,
+    "hi": 4,
+    "hi_tol": 5,
+    "good": "바람 {v}m/s로 잔잔해요",
+    "bad": "바람 {v}m/s로 강해요"
+   }
+  },
+  "windy": {
+   "label": "센 바람",
+   "ask": "바람이 강하게 붊",
+   "aliases": [
+    "바람 센",
+    "시원하게 부는 바람"
+   ],
+   "opposite": "calm_wind",
+   "basis": "경험칙",
+   "metric": "wind_speed",
+   "criterion": {
+    "label": "바람",
+    "lo": 6,
+    "lo_tol": 5,
+    "unit": "m/s",
+    "decimals": 1,
+    "good": "바람 {v}m/s로 시원하게 불어요",
+    "bad": "바람 {v}m/s로 잔잔해요"
+   }
+  },
+  "bright_moon": {
+   "label": "밝은 달",
+   "ask": "달이 밝고 둥긂",
+   "aliases": [
+    "보름달",
+    "큰 달",
+    "달빛",
+    "슈퍼문"
+   ],
+   "opposite": "dark_sky",
+   "basis": "달 밝기는 삭망월 근사 계산(월출·월몰 미반영)",
+   "metric": "moon_illumination",
+   "criterion": {
+    "label": "달 밝기",
+    "lo": 0.85,
+    "lo_tol": 0.5,
+    "unit": "%",
+    "scale": 100,
+    "good": "달이 {v}%로 밝고 둥글어요",
+    "bad": "달이 {v}%만 보여 보름달과는 거리가 있어요"
+   },
+   "window": [
+    20,
+    23
+   ],
+   "window_name": "달·별 관측 시간대"
+  },
+  "dark_sky": {
+   "label": "어두운 밤하늘",
+   "ask": "달이 어두워 별이 잘 보임",
+   "aliases": [
+    "어두운 밤하늘",
+    "별이 잘 보이는"
+   ],
+   "opposite": "bright_moon",
+   "basis": "달 밝기는 삭망월 근사 계산(월출·월몰 미반영)",
+   "metric": "moon_illumination",
+   "criterion": {
+    "label": "달 밝기",
+    "hi": 0.25,
+    "hi_tol": 0.6,
+    "unit": "%",
+    "scale": 100,
+    "good": "달이 {v}%만 밝아 별이 또렷해요",
+    "bad": "달이 {v}%로 밝아 어두운 별은 묻혀요"
+   },
+   "window": [
+    20,
+    23
+   ],
+   "window_name": "달·별 관측 시간대"
+  },
+  "cold_temp": {
+   "label": "추운 날씨",
+   "ask": "기온이 낮음(1°C 이하 이상적)",
+   "aliases": [
+    "추운",
+    "눈 내리기 좋은"
+   ],
+   "opposite": "warm_temp",
+   "basis": "경험칙",
+   "metric": "temperature",
+   "criterion": {
+    "label": "기온",
+    "unit": "°C",
+    "hi": 1,
+    "hi_tol": 5,
+    "good": "기온 {v}°C로 춥고 차가워요",
+    "bad": "기온 {v}°C로 포근해요"
+   }
+  },
+  "warm_temp": {
+   "label": "따뜻한 날씨",
+   "ask": "기온이 따뜻함(22~32°C)",
+   "aliases": [
+    "따뜻한",
+    "더운"
+   ],
+   "opposite": "cold_temp",
+   "basis": "경험칙",
+   "metric": "temperature",
+   "criterion": {
+    "label": "기온",
+    "lo": 22,
+    "lo_tol": 8,
+    "hi": 32,
+    "hi_tol": 6,
+    "unit": "°C",
+    "good": "기온 {v}°C로 따뜻해요",
+    "bad_lo": "기온 {v}°C로 쌀쌀해요",
+    "bad_hi": "기온 {v}°C로 너무 더워요"
+   }
+  },
+  "mild_temp": {
+   "label": "선선한 기온",
+   "ask": "선선하고 걷기 좋은 기온(12~24°C)",
+   "aliases": [
+    "선선한",
+    "포근한",
+    "산책하기 좋은"
+   ],
+   "opposite": null,
+   "basis": "경험칙",
+   "metric": "temperature",
+   "criterion": {
+    "label": "기온",
+    "unit": "°C",
+    "lo": 12,
+    "lo_tol": 8,
+    "hi": 24,
+    "hi_tol": 8,
+    "good": "기온 {v}°C로 걷기 딱 좋아요",
+    "bad_lo": "기온 {v}°C로 쌀쌀해요",
+    "bad_hi": "기온 {v}°C로 더워요"
+   }
+  }
+ },
+ "presets": {
+  "fog": {
+   "label": "안개 자욱한 풍경",
+   "emoji": "🌫️",
+   "description": "안개가 낮게 깔린 고요한 풍경",
+   "window": [
+    4,
+    9
+   ],
+   "window_name": "안개가 잘 끼는 새벽~아침",
+   "anchor": null,
+   "notes": [
+    "안개 명소로 확인된 장소 정보가 없어, 장소별 차이는 날씨(약 5km 격자) 기준으로만 반영했어요."
+   ],
+   "criteria": [
+    {
+     "quality": "fog",
+     "weight": 2,
+     "core": true
+    },
+    {
+     "quality": "low_visibility",
+     "weight": 3,
+     "core": true,
+     "limit_fit": 0.6,
+     "limit_points": 54
+    },
+    {
+     "quality": "dew_close",
+     "weight": 2
+    },
+    {
+     "quality": "humid_air",
+     "weight": 2
+    },
+    {
+     "quality": "calm_wind",
+     "weight": 1.5,
+     "hi": 2.5,
+     "hi_tol": 3,
+     "good": "바람이 {v}m/s로 약해 안개가 머물기 좋아요",
+     "bad": "바람이 {v}m/s로 강해 안개가 흩어져요"
+    },
+    {
+     "quality": "no_rain",
+     "weight": 1,
+     "hi": 30,
+     "good": "강수확률 {v}%로 안개가 걷힐 걱정이 적어요",
+     "bad": "강수확률 {v}%로 비가 안개를 걷어낼 수 있어요"
+    }
+   ]
+  },
+  "clear_sky": {
+   "label": "맑은 하늘",
+   "emoji": "☀️",
+   "description": "구름 없이 탁 트인 파란 하늘",
+   "window": [
+    10,
+    16
+   ],
+   "window_name": "낮 시간대",
+   "anchor": null,
+   "notes": [],
+   "criteria": [
+    {
+     "quality": "clear_sky",
+     "weight": 4,
+     "core": true
+    },
+    {
+     "quality": "no_rain",
+     "weight": 2
+    },
+    {
+     "quality": "clear_view",
+     "weight": 2
+    },
+    {
+     "quality": "dry_air",
+     "weight": 1,
+     "hi": 60,
+     "hi_tol": 30,
+     "bad": "습도 {v}%로 눅눅하고 하늘이 뿌옇게 보일 수 있어요"
+    },
+    {
+     "quality": "calm_wind",
+     "weight": 1,
+     "hi": 6
+    }
+   ]
+  },
+  "rain": {
+   "label": "비 오는 날",
+   "emoji": "🌧️",
+   "description": "빗소리를 들으며 즐기는 분위기",
+   "window": [
+    10,
+    20
+   ],
+   "window_name": "비 구경 시간대",
+   "anchor": null,
+   "notes": [],
+   "criteria": [
+    {
+     "quality": "rain",
+     "weight": 3,
+     "core": true
+    },
+    {
+     "quality": "rain_amount",
+     "weight": 2,
+     "core": true
+    },
+    {
+     "quality": "no_storm",
+     "weight": 2
+    },
+    {
+     "quality": "calm_wind",
+     "weight": 1.5,
+     "hi": 7,
+     "hi_tol": 6,
+     "good": "바람 {v}m/s로 우산 쓰기 무난해요",
+     "bad": "바람 {v}m/s로 강해 우산 쓰기 힘들어요"
+    },
+    {
+     "quality": "mild_temp",
+     "weight": 1,
+     "lo": 8,
+     "hi": 28,
+     "lo_tol": 10,
+     "good": "기온 {v}°C로 무난해요",
+     "bad_hi": "기온 {v}°C로 후덥지근해요"
+    }
+   ]
+  },
+  "snow": {
+   "label": "눈 오는 날",
+   "emoji": "❄️",
+   "description": "눈이 내리는 겨울 풍경",
+   "window": [
+    7,
+    20
+   ],
+   "window_name": "눈 구경 시간대",
+   "anchor": null,
+   "notes": [],
+   "criteria": [
+    {
+     "quality": "snow",
+     "weight": 4,
+     "core": true
+    },
+    {
+     "quality": "snow_amount",
+     "weight": 2,
+     "core": true
+    },
+    {
+     "quality": "cold_temp",
+     "weight": 2,
+     "good": "기온 {v}°C로 눈이 내리고 쌓이기 좋아요",
+     "bad": "기온 {v}°C로 눈이 내리기엔 따뜻해요"
+    },
+    {
+     "quality": "calm_wind",
+     "weight": 1,
+     "hi": 8,
+     "hi_tol": 6,
+     "good": "바람 {v}m/s로 눈 속을 걷기 무난해요",
+     "bad": "바람 {v}m/s로 강해 눈보라가 칠 수 있어요"
+    }
+   ]
+  },
+  "moonlight": {
+   "label": "달 구경",
+   "emoji": "🌕",
+   "description": "밝고 큰 보름달 구경",
+   "window": [
+    20,
+    23
+   ],
+   "window_name": "달 관측 시간대",
+   "anchor": null,
+   "notes": [
+    "달 밝기는 날짜 기준 근사 계산이며 월출·월몰 시각은 반영하지 않았어요."
+   ],
+   "criteria": [
+    {
+     "quality": "bright_moon",
+     "weight": 4,
+     "core": true,
+     "limit_fit": 0.2,
+     "limit_points": 34
+    },
+    {
+     "quality": "clear_sky",
+     "weight": 4,
+     "hi": 20,
+     "hi_tol": 40,
+     "good": "구름량 {v}%로 달이 잘 보여요",
+     "bad": "구름량 {v}%로 구름이 달을 가려요",
+     "core": true,
+     "limit_fit": 0.2,
+     "limit_points": 34
+    },
+    {
+     "quality": "no_rain",
+     "weight": 2
+    },
+    {
+     "quality": "clear_view",
+     "weight": 1.5,
+     "good": "가시거리 {v}km로 대기가 맑아요",
+     "bad": "가시거리 {v}km로 대기가 탁해요"
+    },
+    {
+     "quality": "calm_wind",
+     "weight": 0.5,
+     "hi": 5,
+     "bad": "바람 {v}m/s로 강해 체감이 추워요"
+    }
+   ]
+  },
+  "stargazing": {
+   "label": "별 보기",
+   "emoji": "🌌",
+   "description": "어두운 밤하늘의 별",
+   "window": [
+    20,
+    23
+   ],
+   "window_name": "별 관측 시간대",
+   "anchor": null,
+   "notes": [
+    "주변 빛공해는 확인된 정보가 없어 점수에 반영하지 않았어요.",
+    "달 밝기는 날짜 기준 근사 계산이며 월출·월몰 시각은 반영하지 않았어요."
+   ],
+   "criteria": [
+    {
+     "quality": "clear_sky",
+     "weight": 4,
+     "hi": 10,
+     "hi_tol": 40,
+     "good": "구름량 {v}%로 별이 잘 보여요",
+     "bad": "구름량 {v}%로 구름이 별을 가려요",
+     "core": true
+    },
+    {
+     "quality": "dark_sky",
+     "weight": 2.5,
+     "limit_fit": 0.2,
+     "limit_points": 54
+    },
+    {
+     "quality": "no_rain",
+     "weight": 2
+    },
+    {
+     "quality": "clear_view",
+     "weight": 1.5,
+     "good": "가시거리 {v}km로 대기가 맑아요",
+     "bad": "가시거리 {v}km로 대기가 탁해요"
+    },
+    {
+     "quality": "dry_air",
+     "weight": 1,
+     "hi": 60,
+     "hi_tol": 30,
+     "good": "습도 {v}%로 공기가 맑아요",
+     "bad": "습도 {v}%로 대기가 뿌옇게 번질 수 있어요"
+    },
+    {
+     "quality": "calm_wind",
+     "weight": 0.5,
+     "hi": 5,
+     "bad": "바람 {v}m/s로 강해 체감이 추워요"
+    }
+   ]
+  },
+  "sunrise": {
+   "label": "일출",
+   "emoji": "🌅",
+   "description": "해가 떠오르는 아침 풍경",
+   "window": [
+    6,
+    8
+   ],
+   "window_name": "일출 전후",
+   "anchor": "sunrise",
+   "notes": [
+    "동쪽 시야 개방 정보는 확인된 값이 없어 점수에 반영하지 않았어요."
+   ],
+   "criteria": [
+    {
+     "quality": "cloudy_sky",
+     "weight": 3
+    },
+    {
+     "quality": "no_rain",
+     "weight": 2,
+     "hi": 20
+    },
+    {
+     "quality": "clear_view",
+     "weight": 1.5,
+     "lo": 10,
+     "lo_tol": 8,
+     "good": "가시거리 {v}km로 시야가 맑아요"
+    },
+    {
+     "quality": "no_fog",
+     "weight": 1.5
+    },
+    {
+     "quality": "dry_air",
+     "weight": 1,
+     "hi": 80,
+     "hi_tol": 15,
+     "bad": "습도 {v}%로 대기가 뿌옇거나 안개가 낄 수 있어요"
+    }
+   ]
+  },
+  "cloudscape": {
+   "label": "구름 구경",
+   "emoji": "☁️",
+   "description": "구름 결이 살아 있는 하늘",
+   "window": [
+    9,
+    18
+   ],
+   "window_name": "구름 구경 시간대",
+   "anchor": null,
+   "notes": [],
+   "criteria": [
+    {
+     "quality": "cloudy_sky",
+     "weight": 4,
+     "lo": 30,
+     "hi": 70,
+     "lo_tol": 25,
+     "hi_tol": 25,
+     "good": "구름량 {v}%로 하늘에 구름 결이 살아 있어요",
+     "bad_lo": "구름량 {v}%로 구름이 적어요",
+     "bad_hi": "구름량 {v}%로 하늘이 온통 흐려요",
+     "core": true
+    },
+    {
+     "quality": "no_rain",
+     "weight": 2,
+     "hi": 30,
+     "good": "강수확률 {v}%로 비 걱정이 적어요"
+    },
+    {
+     "quality": "clear_view",
+     "weight": 1,
+     "lo": 10,
+     "lo_tol": 8,
+     "good": "가시거리 {v}km로 구름이 또렷해요"
+    },
+    {
+     "quality": "calm_wind",
+     "weight": 1,
+     "hi": 8,
+     "hi_tol": 6,
+     "good": "바람 {v}m/s로 무난해요"
+    }
+   ]
+  },
+  "mild_walk": {
+   "label": "포근한 산책",
+   "emoji": "🚶",
+   "description": "선선하고 편안한 산책 날씨",
+   "window": [
+    10,
+    18
+   ],
+   "window_name": "산책하기 좋은 낮 시간대",
+   "anchor": null,
+   "notes": [],
+   "criteria": [
+    {
+     "quality": "mild_temp",
+     "weight": 3
+    },
+    {
+     "quality": "no_rain",
+     "weight": 3,
+     "hi": 20
+    },
+    {
+     "quality": "calm_wind",
+     "weight": 2
+    },
+    {
+     "quality": "dry_air",
+     "weight": 1
+    }
+   ]
+  }
+ },
+ "custom": {
+  "max_qualities": 6,
+  "weight_min": 0.5,
+  "weight_max": 3.0,
+  "default_weight": 1.0,
+  "core_weight": 2.0,
+  "avoid_weight": 1.5,
+  "default_window": {
+   "hours": [
+    10,
+    18
+   ],
+   "name": "야외 활동 시간대"
+  }
+ }
+}
